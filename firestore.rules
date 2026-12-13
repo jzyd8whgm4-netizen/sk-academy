@@ -1,0 +1,150 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function staffPath() { return /databases/$(database)/documents/staff/$(request.auth.uid); }
+    function initPath() { return /databases/$(database)/documents/meta/init; }
+    // Сотрудник: есть карточка в staff и доступ не закрыт
+    function isStaff() {
+      return signedIn() && exists(staffPath()) && get(staffPath()).data.get('disabled', false) != true;
+    }
+    function myRole() { return get(staffPath()).data.role; }
+    function isLead()  { return isStaff() && (myRole() == 'lead' || myRole() == 'admin'); }
+    function isAdmin() { return isStaff() && myRole() == 'admin'; }
+
+    // Чат: ранг роли и доступ к каналам
+    function rank(r) { return r == 'admin' ? 4 : (r == 'lead' ? 3 : (r == 'staff' ? 2 : 1)); }
+    function chPath(cid) { return /databases/$(database)/documents/channels/$(cid); }
+    function chData(cid) { return get(chPath(cid)).data; }
+    function canReadCh(cid) {
+      return isStaff()
+        && rank(myRole()) >= chData(cid).get('minRank', 1)
+        && (chData(cid).get('type', 'text') != 'dm' || request.auth.uid in chData(cid).get('members', []));
+    }
+    function canWriteCh(cid) { return canReadCh(cid) && rank(myRole()) >= chData(cid).get('writeRank', 1); }
+
+    // Одноразовая отметка первого запуска: руководителя можно создать только один раз
+    match /meta/{docId} {
+      allow get: if signedIn();
+      allow create: if signedIn() && docId == 'init' && request.resource.data.adminUid == request.auth.uid;
+    }
+
+    // Сотрудники
+    match /staff/{uid} {
+      allow get: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow list: if isStaff();
+      allow create: if isAdmin()
+        || (request.auth.uid == uid
+            && request.resource.data.role == 'admin'
+            && !exists(initPath())
+            && getAfter(initPath()).data.adminUid == request.auth.uid);
+      allow update: if isAdmin();
+      allow delete: if isAdmin() && request.auth.uid != uid;
+    }
+
+    // Документы
+    match /docs/{docId} {
+      allow read: if isStaff() && (
+        resource.data.owner == request.auth.uid ||
+        (resource.data.access == 'shared' && myRole() != 'intern') ||
+        isLead());
+      allow create: if isStaff()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.status == 'draft'
+        && (myRole() != 'intern' || (
+              request.resource.data.access == 'private'
+              && request.resource.data.tpl in ['00', '07', '08', '09', '10', '15', '16', '17', '18', '19']));
+      allow update: if isStaff()
+        && request.resource.data.owner == resource.data.owner
+        && (isLead() || (resource.data.owner == request.auth.uid && resource.data.status in ['draft', 'review']))
+        && (resource.data.status != 'signed' || isAdmin())
+        && (resource.data.status != 'void' || isAdmin())
+        && (request.resource.data.status in ['draft', 'review']
+            || (request.resource.data.status == 'signed' && isLead())
+            || (request.resource.data.status == 'void' && isAdmin()))
+        && (myRole() != 'intern' || (
+              request.resource.data.access == 'private'
+              && request.resource.data.number == resource.data.number));
+      allow delete: if isStaff() && (
+        (resource.data.owner == request.auth.uid && resource.data.status != 'signed') || isAdmin());
+    }
+
+    // Счётчики номеров: сотрудник может только увеличить на 1 (стажёру нельзя), руководитель может задать любое значение
+    match /counters/{key} {
+      allow read: if isStaff();
+      allow create: if isStaff() && myRole() != 'intern' && (request.resource.data.n == 1 || isAdmin());
+      allow update: if isStaff() && myRole() != 'intern' && (request.resource.data.n == resource.data.n + 1 || isAdmin());
+    }
+
+    // Настройки шапки бланка; дежурного может назначать старший состав
+    match /settings/{docId} {
+      allow read: if isStaff();
+      allow write: if isAdmin() || (docId == 'duty' && isLead());
+    }
+
+    // Каналы чата: создаёт старший состав, личные переписки создают сами участники
+    match /channels/{cid} {
+      allow read: if isStaff();
+      allow create: if isStaff() && (
+        (request.resource.data.get('type', 'text') == 'dm'
+          && request.auth.uid in request.resource.data.members
+          && request.resource.data.members.size() == 2)
+        || (request.resource.data.get('type', 'text') != 'dm' && isLead()));
+      allow update: if isStaff() && (
+        (isLead() && resource.data.get('type', 'text') != 'dm')
+        || (canReadCh(cid) && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastTs', 'lastBy', 'lastMentions'])));
+      allow delete: if isAdmin();
+
+      match /messages/{mid} {
+        allow read: if canReadCh(cid);
+        allow create: if canWriteCh(cid) && request.resource.data.by == request.auth.uid;
+        allow update: if canReadCh(cid) && (
+          (resource.data.by == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['text', 'edited', 'editedAt']))
+          || request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions'])
+          || (isLead() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['pinned'])));
+        allow delete: if canReadCh(cid) && (resource.data.by == request.auth.uid || isLead());
+      }
+    }
+
+    // Отметки о прочтении и присутствие в сети: каждый пишет только своё
+    match /reads/{uid} {
+      allow read, write: if isStaff() && request.auth.uid == uid;
+    }
+    match /presence/{uid} {
+      allow read: if isStaff();
+      allow write: if isStaff() && request.auth.uid == uid;
+    }
+
+    // Личные настройки: подпись по умолчанию, избранное, заметки
+    match /userprefs/{uid} {
+      allow read, write: if isStaff() && request.auth.uid == uid;
+    }
+
+    // Поручения: выдаёт старший состав, исполнитель может только отметить выполнение
+    match /tasks/{taskId} {
+      allow read: if isStaff() && (
+        resource.data.assignee == request.auth.uid ||
+        resource.data.by == request.auth.uid ||
+        isLead());
+      allow create: if isLead() && request.resource.data.by == request.auth.uid;
+      allow update: if isStaff() && (
+        isLead() ||
+        (resource.data.assignee == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'doneAt'])));
+      allow delete: if isLead() && (resource.data.by == request.auth.uid || isAdmin());
+    }
+
+    // Шаблоны пользователей: свои и общие (общие публикует старший состав)
+    match /templates/{tplId} {
+      allow read: if isStaff() && (resource.data.owner == request.auth.uid || resource.data.shared == true);
+      allow create: if isStaff() && myRole() != 'intern'
+        && request.resource.data.owner == request.auth.uid
+        && (request.resource.data.shared == false || isLead());
+      allow update: if isStaff() && (resource.data.owner == request.auth.uid || isAdmin())
+        && (request.resource.data.shared == false || isLead());
+      allow delete: if isStaff() && (resource.data.owner == request.auth.uid || isAdmin());
+    }
+  }
+}
