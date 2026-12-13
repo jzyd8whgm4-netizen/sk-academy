@@ -117,6 +117,28 @@ service cloud.firestore {
       allow write: if isStaff() && request.auth.uid == uid;
     }
 
+    // Голосовые каналы: присутствие (кто сейчас в канале). Документ называется <канал>_<uid> и пишется только его владельцем
+    match /voice/{vid} {
+      allow read: if isStaff();
+      allow create, update: if isStaff()
+        && request.resource.data.key == request.auth.uid
+        && vid == request.resource.data.cid + '_' + request.auth.uid;
+      allow delete: if isStaff() && resource.data.key == request.auth.uid;
+    }
+
+    // Голосовые каналы: служебные сигналы для соединения (WebRTC). Видят только отправитель и получатель
+    match /vsig/{sid} {
+      allow read: if isStaff() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+      allow create: if isStaff() && request.resource.data.from == request.auth.uid;
+      allow delete: if isStaff() && (resource.data.to == request.auth.uid || resource.data.from == request.auth.uid);
+    }
+
+    // Результаты пробных экзаменов: курсант пишет и видит своё, преподаватель и начальник видят всех
+    match /exam/{uid} {
+      allow read: if isStaff() && (request.auth.uid == uid || isLead());
+      allow write: if isStaff() && request.auth.uid == uid;
+    }
+
     // Личные настройки: подпись по умолчанию, избранное, заметки
     match /userprefs/{uid} {
       allow read, write: if isStaff() && request.auth.uid == uid;

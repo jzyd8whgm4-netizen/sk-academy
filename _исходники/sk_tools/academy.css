@@ -1,0 +1,47 @@
+/* ===== Академия СК: роли, голосовые каналы, экзамен ===== */
+.rtag.green{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.chan.vc .hash{display:grid;place-items:center;width:16px}.chan.vc .hash svg{width:15px;height:15px}
+.chan.vc.live{color:var(--ok);font-weight:600}
+.vcnt{margin-left:auto;font-size:11px;background:var(--soft);border-radius:9px;padding:0 7px;color:var(--muted)}
+.vmem{display:flex;align-items:center;gap:8px;padding:2px 10px 2px 30px;color:var(--muted);font-size:13px}
+.vmem .cn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.vmem .vic{display:grid;place-items:center;color:var(--danger)}.vmem .vic svg,.vtile .vic svg{width:14px;height:14px}
+.vspk .mav{outline:2px solid transparent;outline-offset:1px;transition:outline-color .12s}
+.vspk.talk .mav{outline-color:#3ba55d}
+.vpanel{border-bottom:1px solid var(--line);padding:12px 14px;background:var(--surface)}
+.vpanel:empty{display:none}
+.vgrid{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px}
+.vtile{position:relative;display:flex;flex-direction:column;align-items:center;gap:5px;padding:12px 18px;min-width:128px;border:1px solid var(--line);border-radius:12px;background:var(--bg);transition:box-shadow .12s,border-color .12s}
+.vtile.talk{border-color:#3ba55d;box-shadow:0 0 0 2px rgba(59,165,93,.35)}
+.vtile .vic{position:absolute;top:6px;right:6px;color:var(--danger)}
+.vtile b{font-size:13px}
+.vctl{display:flex;gap:8px;flex-wrap:wrap}
+.vnote{margin-top:8px;font-size:12.5px}
+#vdock{position:fixed;left:12px;bottom:12px;z-index:60;display:flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:8px 10px;max-width:340px}
+.vd-i{display:flex;align-items:center;gap:8px;min-width:0;margin-right:6px}
+.vd-dot{width:9px;height:9px;border-radius:50%;background:#3ba55d;flex:none;box-shadow:0 0 0 3px rgba(59,165,93,.25)}
+.vd-n{cursor:pointer;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:760px){#vdock{bottom:64px;left:8px;right:8px;max-width:none}}
+#demobar{position:fixed;right:12px;bottom:12px;z-index:70;background:#fff3cd;color:#5c4400;border:1px solid #e6c35a;border-radius:10px;padding:7px 12px;font-size:12.5px;box-shadow:var(--shadow)}
+#demobar a{color:#5c4400;text-decoration:underline;cursor:pointer;margin-left:8px}
+@media (max-width:760px){#demobar{bottom:auto;top:56px;right:8px;left:8px}}
+/* экзамен */
+.xcard{padding:18px;margin-bottom:14px}.xcard h3{margin:0 0 10px;font-size:15px}
+.xchips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+.xchip{padding:6px 13px;border:1px solid var(--line);border-radius:999px;cursor:pointer;user-select:none}
+.xchip:hover{border-color:var(--brand)}.xchip.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+.xmodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.xmode{border:1px solid var(--line);border-radius:12px;padding:14px}.xmode p{margin:6px 0 12px}
+.xtop{display:flex;align-items:center;gap:10px}
+.xbar{height:6px;background:var(--soft);border-radius:4px;margin-top:10px}.xbar i{display:block;height:100%;background:var(--brand);border-radius:4px;transition:width .2s}
+.xstem{font-weight:600;font-size:16px;line-height:1.5;margin-bottom:10px}
+.xtext{background:var(--soft);border-radius:10px;padding:12px 14px;line-height:1.6;margin-bottom:12px}
+.shl.qo.sel{border-color:var(--brand);background:var(--soft)}
+.shl.qo.bad{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 14%,transparent);opacity:1}
+.xstat{display:flex;gap:28px;margin-bottom:12px}.xstat b{display:block;font-size:24px}
+.xhist>div{display:flex;gap:14px;padding:5px 0;border-top:1px solid var(--line)}
+.xtbl .xr{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1.4fr;gap:8px;padding:7px 0;border-top:1px solid var(--line)}
+.xtbl .xh{font-size:12px;color:var(--muted);border-top:0}
+.xres{display:flex;align-items:center;gap:18px}.xbig{font-size:46px;font-weight:700;line-height:1}
+.xres.good .xbig{color:var(--ok)}.xres.bad .xbig{color:var(--danger)}
+.xwr{border-top:1px solid var(--line);padding:10px 0}.xl{font-size:13px}.xl.bad{color:var(--danger)}.xl.good{color:var(--ok)}

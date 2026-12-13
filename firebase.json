@@ -1,7 +1,7 @@
 {
   "hosting": {
     "public": ".",
-    "ignore": ["firebase.json", ".firebaserc", "firestore.rules", "README.md", "**/.*", "**/node_modules/**"],
+    "ignore": ["firebase.json", ".firebaserc", "firestore.rules", "README.md", "Запустить_демо.bat", "_исходники/**", "**/.*", "**/node_modules/**"],
     "headers": [
       { "source": "/laws/**", "headers": [ { "key": "Cache-Control", "value": "public, max-age=300" } ] }
     ]
